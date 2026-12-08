@@ -1,0 +1,25 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Local credentials and runtime output
+.env
+.env.*
+!.env.example
+*.log
+
+# Exported source data
+*.csv
+!jira_url_linker_input_template.csv
+*.tsv
+*.xls
+*.xlsx
+
+# Operating system files
+.DS_Store
+Thumbs.db

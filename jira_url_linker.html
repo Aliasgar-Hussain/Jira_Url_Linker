@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="request-token" content="__CSRF_TOKEN__">
+  <title>Jira_Url_Linker</title>
+  <style>
+    :root { --ink:#1d302d; --muted:#60736e; --green:#176c5d; --line:#d3dfd9; --paper:#f3f7f5; --warn:#875321; --red:#a33734; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--paper); font:14px/1.5 "Trebuchet MS",sans-serif; }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    button:disabled { cursor:not-allowed; opacity:.45; }
+    button:focus-visible,input:focus-visible { outline:3px solid #d5a846; outline-offset:2px; }
+    header { background:#173d37; border-bottom:4px solid #d4ae5e; color:white; }
+    .header-inner { max-width:1420px; margin:auto; padding:24px 32px; display:flex; justify-content:space-between; align-items:center; gap:20px; }
+    .eyebrow { margin:0 0 4px; color:#b9d8c8; font:600 10px/1.4 "Courier New",monospace; text-transform:uppercase; }
+    h1 { margin:0; font-size:23px; line-height:1.2; }
+    .header-note { color:#d5e7df; font-size:12px; }
+    main { max-width:1420px; margin:auto; padding:28px 32px 48px; }
+    .layout { display:grid; grid-template-columns:minmax(265px,350px) minmax(0,1fr); gap:32px; }
+    aside { min-width:0; }
+    .section-heading { display:flex; align-items:center; gap:10px; padding-bottom:12px; border-bottom:1px solid var(--line); margin-bottom:18px; }
+    .section-heading span { font:600 11px "Courier New",monospace; color:var(--green); }
+    h2 { font-size:15px; margin:0; }
+    .field { margin-bottom:20px; }
+    label { display:block; font-size:12px; font-weight:700; margin-bottom:7px; }
+    input[type=url],input[type=text],input[type=search] { width:100%; min-width:0; border:1px solid #b9ccc3; background:white; border-radius:2px; height:40px; padding:0 10px; color:var(--ink); }
+    .upload { background:white; border:1px dashed #9cb8ae; padding:14px; }
+    input[type=file] { width:100%; min-width:0; font-size:12px; color:var(--muted); }
+    input[type=file]::file-selector-button { border:1px solid var(--line); background:#f6faf8; padding:7px; margin-right:8px; color:var(--ink); }
+    .hint { margin:7px 0 0; color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+    .primary,.secondary { min-height:40px; border:1px solid transparent; padding:0 15px; font-size:12px; font-weight:700; }
+    .primary { color:white; background:var(--green); }
+    .primary:hover:not(:disabled) { background:#105345; }
+    .secondary { color:#245d4f; background:white; border-color:#adc6ba; }
+    aside .primary { width:100%; }
+    .error { margin:12px 0; color:var(--red); font-size:12px; overflow-wrap:anywhere; }
+    .results { min-width:0; padding-left:32px; border-left:1px solid var(--line); }
+    .results-heading { padding-bottom:14px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:15px; }
+    .results-heading h2 { font-size:17px; }
+    .status { color:var(--green); font:600 11px "Courier New",monospace; text-align:right; }
+    .stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-bottom:1px solid var(--line); }
+    .stat { min-width:0; padding:16px 14px 16px 0; }
+    .stat + .stat { border-left:1px solid var(--line); padding-left:18px; }
+    .stat-label { font-size:11px; color:var(--muted); }
+    .stat-value { display:block; margin-top:4px; font:600 22px/1.25 "Courier New",monospace; overflow-wrap:anywhere; }
+    .target { font-size:15px; }
+    .toolbar { display:flex; justify-content:space-between; align-items:center; gap:14px; margin:19px 0 11px; }
+    .toolbar input { width:min(250px,100%); height:36px; }
+    .table-wrap { background:white; border:1px solid var(--line); max-height:430px; overflow:auto; }
+    table { width:100%; border-collapse:collapse; text-align:left; font-size:12px; }
+    th { position:sticky; top:0; background:#e9f1ed; color:#36574e; font-size:11px; text-transform:uppercase; }
+    th,td { padding:10px 12px; border-bottom:1px solid #e6eeea; vertical-align:top; overflow-wrap:anywhere; }
+    th:first-child,td:first-child { width:85px; }
+    th:last-child,td:last-child { width:75px; }
+    a { color:var(--green); }
+    .empty { min-height:210px; display:grid; place-items:center; color:var(--muted); text-align:center; }
+    .approval { margin-top:25px; padding-top:18px; border-top:1px solid var(--line); }
+    .approval-heading { display:flex; gap:10px; align-items:baseline; }
+    .approval-heading span { color:var(--warn); font:600 11px "Courier New",monospace; }
+    .approval-row { display:flex; align-items:end; flex-wrap:wrap; gap:10px; margin-top:13px; }
+    .approval-field { flex:1 1 200px; max-width:280px; }
+    .approval-field label { margin-bottom:6px; }
+    .report { padding:11px 13px; margin-top:14px; border-left:3px solid var(--green); background:#e9f3ed; color:var(--ink); overflow-wrap:anywhere; }
+    .report.failed { background:#fbefed; border-color:var(--red); }
+    [hidden] { display:none !important; }
+    @media(max-width:800px) { .header-inner,main { padding-left:20px; padding-right:20px; } .layout { grid-template-columns:1fr; gap:28px; } .results { padding:24px 0 0; border:0; border-top:1px solid var(--line); } }
+    @media(max-width:430px) { .header-note { display:none; } .toolbar { align-items:stretch; flex-direction:column; } .toolbar input { width:100%; } }
+  </style>
+</head>
+<body>
+  <header><div class="header-inner"><div><p class="eyebrow">Test data / utilities</p><h1>Jira_Url_Linker</h1></div><div class="header-note">Local application</div></div></header>
+  <main><div class="layout">
+    <aside>
+      <div class="section-heading"><span>01</span><h2>Inputs</h2></div>
+      <form id="form">
+        <div class="field"><label for="jira">Jira issue URL</label><input id="jira" type="url" placeholder="https://jira.example.com/browse/PROJ-123" required autocomplete="url"></div>
+        <div class="field"><label for="file">Link source</label><div class="upload"><input id="file" type="file" accept=".csv,.tsv,.txt,.xlsx,text/csv,text/tab-separated-values" required></div><p class="hint">CSV, TSV, TXT, or Excel (.xlsx) with ID, Name and URL columns</p></div>
+        <button id="preview" type="submit" class="primary">Preview links</button>
+        <p id="error" class="error" role="alert" hidden></p>
+      </form>
+    </aside>
+    <section class="results" aria-labelledby="result-title">
+      <div class="results-heading"><div><p class="eyebrow" style="color:#176c5d">Review</p><h2 id="result-title">Links to Jira</h2></div><div id="status" class="status" aria-live="polite">NOT PREVIEWED</div></div>
+      <div class="stats"><div class="stat"><span class="stat-label">Target issue</span><span id="target" class="stat-value target">-</span></div><div class="stat"><span class="stat-label">Links</span><span id="count" class="stat-value">0</span></div></div>
+      <div class="toolbar"><strong>Links to create</strong><input id="search" type="search" placeholder="Search preview" aria-label="Search preview" disabled></div>
+      <div class="table-wrap"><div id="empty" class="empty">No links to review</div><table id="table" hidden><thead><tr><th>ID</th><th>Name</th><th>URL</th></tr></thead><tbody></tbody></table></div>
+      <div id="approval" class="approval" hidden>
+        <div class="approval-heading"><span>02</span><h2>Confirm links</h2></div>
+        <p id="approval-summary" class="hint"></p>
+        <div class="approval-row"><div class="approval-field"><label for="confirm">Issue key</label><input id="confirm" type="text" autocomplete="off" spellcheck="false"></div><button id="apply" type="button" class="primary" disabled>Add links to Jira</button></div>
+      </div>
+      <div id="report" class="report" role="status" hidden></div>
+    </section>
+  </div></main>
+  <script>
+    'use strict';
+    const element = id => document.getElementById(id);
+    const token = document.querySelector('meta[name="request-token"]').content;
+    let preview = null;
+    let running = false;
+    const request = async (path, data) => {
+      const response = await fetch(path, { method:'POST', headers:{ 'Content-Type':'application/json', 'X-Request-Token':token }, body:JSON.stringify(data) });
+      const result = await response.json();
+      if (!response.ok) { const error = new Error(result.error || 'The request failed.'); error.verified = result.verified; throw error; }
+      return result;
+    };
+    async function sourcePayload(file) {
+      if (!file.name.toLocaleLowerCase().endsWith('.xlsx')) {
+        return { source_name:file.name, source_content:await file.text(), encoding:'text' };
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = '';
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      return { source_name:file.name, source_content:btoa(binary), encoding:'base64' };
+    }
+    function clearPreview() {
+      preview = null;
+      element('target').textContent = '-'; element('count').textContent = '0';
+      element('status').textContent = 'NOT PREVIEWED'; element('approval').hidden = true;
+      element('confirm').value = ''; element('apply').disabled = true;
+      element('search').value = ''; element('search').disabled = true;
+      element('table').hidden = true; element('empty').hidden = false;
+      element('report').hidden = true; element('error').hidden = true;
+    }
+    function render() {
+      const query = element('search').value.trim().toLocaleLowerCase();
+      const links = preview.links.filter(link => `${link.id} ${link.name}`.toLocaleLowerCase().includes(query));
+      element('table').hidden = !links.length; element('empty').hidden = !!links.length;
+      element('empty').textContent = 'No test cases match the search';
+      const rows = links.map(link => {
+        const row = document.createElement('tr');
+        const id = document.createElement('td'); id.textContent = link.id;
+        const name = document.createElement('td'); name.textContent = link.name;
+        const destination = document.createElement('td'); const anchor = document.createElement('a');
+        anchor.textContent = 'Open'; anchor.href = link.url; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer';
+        destination.append(anchor); row.append(id, name, destination); return row;
+      });
+      element('table').tBodies[0].replaceChildren(...rows);
+    }
+    function updateApply() { element('apply').disabled = running || !preview || element('confirm').value.trim() !== preview.issue_key; }
+    element('jira').addEventListener('input', clearPreview);
+    element('file').addEventListener('change', clearPreview);
+    element('search').addEventListener('input', render);
+    element('confirm').addEventListener('input', updateApply);
+    element('form').addEventListener('submit', async event => {
+      event.preventDefault(); clearPreview();
+      const file = element('file').files[0];
+      if (!file) return;
+      element('preview').disabled = true; element('jira').disabled = true; element('file').disabled = true; element('status').textContent = 'READING';
+      try {
+        preview = await request('/api/preview', { jira_url:element('jira').value, ...await sourcePayload(file) });
+        element('target').textContent = preview.issue_key; element('count').textContent = String(preview.links.length);
+        element('status').textContent = 'READY TO REVIEW'; element('search').disabled = false;
+        element('approval').hidden = false; element('approval-summary').textContent = `${preview.links.length} ${preview.links.length === 1 ? 'link' : 'links'} for ${preview.target}`;
+        element('confirm').placeholder = preview.issue_key; render();
+      } catch (error) { element('status').textContent = 'PREVIEW FAILED'; element('error').textContent = error.message; element('error').hidden = false; }
+      finally { element('preview').disabled = false; element('jira').disabled = false; element('file').disabled = false; }
+    });
+    element('apply').addEventListener('click', async () => {
+      if (!preview || element('confirm').value.trim() !== preview.issue_key) return;
+      running = true; updateApply(); element('preview').disabled = true;
+      element('jira').disabled = true; element('file').disabled = true; element('status').textContent = 'ADDING LINKS';
+      element('report').hidden = false; element('report').className = 'report'; element('report').textContent = 'Connecting to Jira...';
+      try {
+        const result = await request('/api/apply', { confirm:element('confirm').value.trim(), preview_id:preview.preview_id });
+        element('report').textContent = `${result.message} Verified new links: ${result.verified.length}.`;
+        element('status').textContent = 'COMPLETED';
+      } catch (error) { element('report').textContent = `${error.message}${error.verified ? ` Verified new links before stopping: ${error.verified.length}.` : ''}`; element('report').className = 'report failed'; element('status').textContent = 'STOPPED'; }
+      finally { running = false; preview = null; updateApply(); element('preview').disabled = false; element('jira').disabled = false; element('file').disabled = false; }
+    });
+  </script>
+</body>
+</html>
