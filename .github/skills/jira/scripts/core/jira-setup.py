@@ -2,7 +2,6 @@
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#     "atlassian-python-api>=3.41.0",
 #     "click>=8.1.0",
 #     "requests>=2.28.0",
 #     "requests-negotiate-sspi>=0.5.2; sys_platform == 'win32'",
@@ -24,7 +23,6 @@ if _lib_path.exists():
 
 import click
 import requests
-from atlassian import Jira
 from lib.config import DEFAULT_ENV_FILE, DPAPI_SUFFIX, bypass_proxy, dpapi_protect, format_value
 from lib.credentials import restrict_to_owner
 from lib.output import success, error, warning
@@ -93,21 +91,23 @@ def validate_credentials(url: str, auth_type: str, **kwargs) -> tuple[bool, str]
     Returns:
         Tuple of (success, message/user_info)
     """
+    endpoint = f"{url.rstrip('/')}/rest/api/2/myself"
     try:
+        request_kwargs = {'timeout': 20}
         if auth_type == 'cloud':
-            client = Jira(
-                url=url,
-                username=kwargs['username'],
-                password=kwargs['api_token'],
-                cloud=True
-            )
+            request_kwargs['auth'] = (kwargs['username'], kwargs['api_token'])
         else:
-            client = Jira(
-                url=url,
-                token=kwargs['personal_token']
-            )
+            request_kwargs['headers'] = {'Authorization': f"Bearer {kwargs['personal_token']}"}
 
-        user = client.myself()
+        response = requests.get(endpoint, **request_kwargs)
+        if response.status_code == 401:
+            return False, "Authentication failed - invalid credentials"
+        if response.status_code == 403:
+            return False, "Access denied - check permissions"
+        if response.status_code >= 400:
+            return False, f"Connection error: HTTP {response.status_code}"
+
+        user = response.json() if 'json' in response.headers.get('Content-Type', '') else {}
         if not isinstance(user, dict) or not (user.get('name') or user.get('accountId')):
             return False, ("Jira did not return an authenticated user profile. "
                            "Check the Jira base URL, network or proxy, and authentication.")
@@ -115,13 +115,8 @@ def validate_credentials(url: str, auth_type: str, **kwargs) -> tuple[bool, str]
         email = user.get('emailAddress', '')
         return True, f"{display_name}" + (f" ({email})" if email else "")
 
-    except Exception as e:
-        error_msg = str(e)
-        if '401' in error_msg or 'Unauthorized' in error_msg:
-            return False, "Authentication failed - invalid credentials"
-        if '403' in error_msg or 'Forbidden' in error_msg:
-            return False, "Access denied - check permissions"
-        return False, f"Connection error: {error_msg}"
+    except requests.RequestException as e:
+        return False, f"Connection error: {e}"
 
 
 def write_env_file(path: Path, config: dict) -> None:

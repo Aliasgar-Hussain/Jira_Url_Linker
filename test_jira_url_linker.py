@@ -122,15 +122,14 @@ class WebAppTests(unittest.TestCase):
 
     def test_confirmed_apply_uses_jira_skill_and_clears_preview(self):
         _, preview = self.post("/api/preview", {"jira_url": "https://jira.example.com/browse/TEST-123", "csv": CSV})
-        with patch.object(APP.shutil, "which", return_value=None), patch.object(APP.subprocess, "run") as run:
+        with patch.object(APP.subprocess, "run") as run:
             run.return_value.returncode = 0
             run.return_value.stderr = "Verified: 123\n"
             status, result = self.post("/api/apply", {"confirm": "TEST-123", "preview_id": preview["preview_id"]})
             self.assertEqual(status, 200)
             self.assertEqual(result["verified"], ["123"])
             self.assertEqual(run.call_args.kwargs["input"], "TEST-123\n")
-            self.assertEqual(run.call_args.args[0][:3], [sys.executable, "-m", "uv"])
-            self.assertIn(str(APP.CLI), run.call_args.args[0])
+            self.assertEqual(run.call_args.args[0][:2], [sys.executable, str(APP.CLI)])
             self.assertEqual(self.post("/api/apply", {"confirm": "TEST-123", "preview_id": preview["preview_id"]})[0], 400)
 
     def test_replaced_preview_cannot_be_submitted(self):

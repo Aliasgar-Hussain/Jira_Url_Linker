@@ -10,7 +10,6 @@ import json
 import posixpath
 import re
 import secrets
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -31,8 +30,9 @@ MAX_BODY = 10 * 1024 * 1024
 MAX_XLSX_UNCOMPRESSED = 64 * 1024 * 1024
 
 
-def uv_command():
-    return ["uv"] if shutil.which("uv") else [sys.executable, "-m", "uv"]
+def jira_cli_command():
+    # Use the same interpreter as the web app to avoid runtime dependency fetches.
+    return [sys.executable, str(CLI)]
 
 
 def records_from_rows(rows):
@@ -266,7 +266,7 @@ class Handler(BaseHTTPRequestHandler):
                 path = Path(directory) / "input.csv"
                 path.write_text(preview["csv"], encoding="utf-8", newline="")
                 result = subprocess.run(
-                    [*uv_command(), "run", "--script", str(CLI), "apply", "--jira-url", preview["target"],
+                    [*jira_cli_command(), "apply", "--jira-url", preview["target"],
                      "--csv-file", str(path), "--confirm-target", preview["issue_key"]],
                     input=preview["issue_key"] + "\n", text=True, capture_output=True, timeout=1800,
                 )

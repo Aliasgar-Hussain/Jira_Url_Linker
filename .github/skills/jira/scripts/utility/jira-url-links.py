@@ -2,7 +2,6 @@
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#     "atlassian-python-api>=3.41.0",
 #     "click>=8.1.0",
 #     "requests>=2.28.0",
 #     "requests-negotiate-sspi>=0.5.2; sys_platform == 'win32'",

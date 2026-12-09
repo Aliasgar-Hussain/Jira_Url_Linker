@@ -2,7 +2,6 @@
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#     "atlassian-python-api>=3.41.0",
 #     "click>=8.1.0",
 #     "requests>=2.28.0",
 #     "requests-negotiate-sspi>=0.5.2; sys_platform == 'win32'",
@@ -51,23 +50,33 @@ def check_runtime(verbose: bool = False) -> tuple[bool, dict]:
     checks_passed = True
     info = {}
 
-    # Check uv/uvx
+    # Check uv/uvx (support both `uv` on PATH and `python -m uv`).
     uv_path = shutil.which('uv')
+    uv_version = 'unknown'
     if uv_path:
         result = subprocess.run(['uv', '--version'], capture_output=True, text=True)
-        uv_version = result.stdout.strip() if result.returncode == 0 else 'unknown'
+        if result.returncode == 0:
+            uv_version = result.stdout.strip()
         info['uv_path'] = uv_path
         info['uv_version'] = uv_version
         if verbose:
             success(f"uv found: {uv_path} ({uv_version})")
     else:
-        error(
-            "Runtime check failed: 'uv' command not found",
-            "To install uv, run:\n"
-            "    curl -LsSf https://astral.sh/uv/install.sh | sh\n\n"
-            "  Or visit: https://docs.astral.sh/uv/getting-started/installation/"
-        )
-        checks_passed = False
+        module_result = subprocess.run([sys.executable, '-m', 'uv', '--version'], capture_output=True, text=True)
+        if module_result.returncode == 0:
+            uv_version = module_result.stdout.strip()
+            info['uv_path'] = f"{sys.executable} -m uv"
+            info['uv_version'] = uv_version
+            if verbose:
+                success(f"uv found via module: {sys.executable} -m uv ({uv_version})")
+        else:
+            error(
+                "Runtime check failed: 'uv' command not found",
+                "To install uv, run:\n"
+                "    curl -LsSf https://astral.sh/uv/install.sh | sh\n\n"
+                "  Or visit: https://docs.astral.sh/uv/getting-started/installation/"
+            )
+            checks_passed = False
 
     # Check Python version
     py_version = sys.version_info

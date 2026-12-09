@@ -16,13 +16,13 @@ The preview works without contacting Jira. The bundle contains the application a
 If the Jira skill is already configured for your account and the target server, no additional setup is needed. Otherwise, from this folder, run the bundled setup utility:
 
 ```bash
-uv run --script .github/skills/jira/scripts/core/jira-setup.py
+python3 .github/skills/jira/scripts/core/jira-setup.py
 ```
 
-OR
+If your environment allows `uv` dependency downloads, this also works:
 
 ```bash
-python3 -m uv run --script .github/skills/jira/scripts/core/jira-setup.py
+uv run --script .github/skills/jira/scripts/core/jira-setup.py
 ```
 
 Follow its prompts directly in your terminal. Do not put credentials in the CSV, the application folder, chat, or command-line arguments. The utility stores account configuration outside this folder. Windows SSO may be available where supported by your Jira environment. A Jira login in the browser does not automatically authenticate this application, and a Linux container cannot use the Windows browser's SSO session directly. Configure access where the Python server runs.
@@ -30,13 +30,13 @@ Follow its prompts directly in your terminal. Do not put credentials in the CSV,
 To check the configuration and connection without changing Jira:
 
 ```bash
-uv run --script .github/skills/jira/scripts/core/jira-validate.py --verbose
+python3 .github/skills/jira/scripts/core/jira-validate.py --verbose
 ```
 
-OR
+If your environment allows `uv` dependency downloads, this also works:
 
 ```bash
-python3 -m uv run --script .github/skills/jira/scripts/core/jira-validate.py --verbose
+uv run --script .github/skills/jira/scripts/core/jira-validate.py --verbose
 ```
 
 ## Start the Application
